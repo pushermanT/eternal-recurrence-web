@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="theme-color" content="#0f0f1a">
+    <title>Eternal Recurrence</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg: #0f0f1a;
+            --card: #1a1a2e;
+            --border: #16213e;
+            --regret: #e94560;
+            --neutral: #555555;
+            --affirm: #4ecca3;
+            --text: #ffffff;
+            --text-dim: #888888;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Screens */
+        .screen {
+            display: none;
+            flex: 1;
+            padding: 24px;
+            overflow-y: auto;
+            padding-bottom: 80px;
+        }
+
+        .screen.active {
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Today Screen */
+        #today-screen {
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+            gap: 24px;
+        }
+
+        .question {
+            font-size: clamp(24px, 6vw, 36px);
+            font-weight: bold;
+            line-height: 1.4;
+        }
+
+        .date-display {
+            color: var(--text-dim);
+            font-size: 16px;
+        }
+
+        .rating-buttons {
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+            justify-content: center;
+            margin: 16px 0;
+        }
+
+        .rating-btn {
+            padding: 16px 24px;
+            border-radius: 12px;
+            border: 2px solid;
+            background: transparent;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+            transition: all 0.2s;
+            min-width: 120px;
+        }
+
+        .rating-btn.regret {
+            color: var(--regret);
+            border-color: var(--regret);
+        }
+        .rating-btn.regret:hover, .rating-btn.regret.selected {
+            background: var(--regret);
+            color: white;
+        }
+
+        .rating-btn.neutral {
+            color: var(--neutral);
+            border-color: var(--neutral);
+        }
+        .rating-btn.neutral:hover, .rating-btn.neutral.selected {
+            background: var(--neutral);
+            color: white;
+        }
+
+        .rating-btn.affirm {
+            color: var(--affirm);
+            border-color: var(--affirm);
+        }
+        .rating-btn.affirm:hover, .rating-btn.affirm.selected {
+            background: var(--affirm);
+            color: white;
+        }
+
+        .hint {
+            color: var(--text-dim);
+            font-size: 12px;
+        }
+
+        .note-section {
+            width: 100%;
+            max-width: 400px;
+        }
+
+        .note-label {
+            color: var(--text-dim);
+            font-size: 14px;
+            text-align: left;
+            margin-bottom: 8px;
+        }
+
+        .note-input {
+            width: 100%;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid var(--border);
+            background: var(--card);
+            color: var(--text);
+            font-size: 14px;
+            font-family: inherit;
+            resize: none;
+            height: 80px;
+        }
+
+        .note-input::placeholder {
+            color: var(--text-dim);
+        }
+
+        .save-btn {
+            padding: 16px 48px;
+            border-radius: 8px;
+            border: none;
+            background: var(--border);
+            color: var(--text-dim);
+            font-size: 16px;
+            font-weight: bold;
+            cursor: not-allowed;
+            transition: all 0.2s;
+        }
+
+        .save-btn.enabled {
+            background: var(--affirm);
+            color: white;
+            cursor: pointer;
+        }
+
+        .save-btn.enabled:hover {
+            opacity: 0.9;
+        }
+
+        .status {
+            color: var(--text-dim);
+            font-size: 13px;
+            min-height: 20px;
+        }
+
+        /* Calendar Screen */
+        #calendar-screen {
+            gap: 20px;
+        }
+
+        .calendar-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .month-nav {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            border: none;
+            background: var(--card);
+            color: var(--text);
+            font-size: 18px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+
+        .month-nav:hover {
+            background: var(--border);
+        }
+
+        .month-label {
+            font-size: 24px;
+            font-weight: bold;
+        }
+
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 8px;
+        }
+
+        .dow-header {
+            text-align: center;
+            color: var(--text-dim);
+            font-size: 12px;
+            padding: 8px 0;
+        }
+
+        .calendar-day {
+            aspect-ratio: 1;
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+            cursor: pointer;
+            background: var(--card);
+            color: var(--text-dim);
+        }
+
+        .calendar-day.empty {
+            background: transparent;
+            cursor: default;
+        }
+
+        .calendar-day.regret {
+            background: var(--regret);
+            color: white;
+            font-weight: bold;
+        }
+
+        .calendar-day.neutral {
+            background: var(--neutral);
+            color: white;
+            font-weight: bold;
+        }
+
+        .calendar-day.affirm {
+            background: var(--affirm);
+            color: white;
+            font-weight: bold;
+        }
+
+        .day-detail {
+            display: none;
+            background: var(--card);
+            border-radius: 12px;
+            padding: 16px;
+        }
+
+        .day-detail.visible {
+            display: block;
+        }
+
+        .detail-date {
+            font-weight: bold;
+            margin-bottom: 8px;
+        }
+
+        .detail-rating {
+            margin-bottom: 8px;
+        }
+
+        .detail-note {
+            color: var(--text-dim);
+            font-size: 14px;
+        }
+
+        /* Insights Screen */
+        #insights-screen {
+            gap: 24px;
+        }
+
+        .insights-title {
+            font-size: 28px;
+            font-weight: bold;
+        }
+
+        .stats-card {
+            background: var(--card);
+            border-radius: 12px;
+            padding: 24px;
+        }
+
+        .total-label {
+            font-size: 16px;
+            margin-bottom: 16px;
+        }
+
+        .stat-bar {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+
+        .stat-label {
+            width: 60px;
+            font-size: 14px;
+        }
+
+        .stat-bar-bg {
+            flex: 1;
+            height: 24px;
+            background: var(--border);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .stat-bar-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.3s;
+        }
+
+        .stat-count {
+            width: 40px;
+            text-align: right;
+            font-size: 14px;
+        }
+
+        .dow-title {
+            font-size: 16px;
+            font-weight: bold;
+            margin-bottom: 12px;
+        }
+
+        .dow-grid {
+            display: flex;
+            gap: 8px;
+        }
+
+        .dow-cell {
+            flex: 1;
+            aspect-ratio: 0.8;
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 11px;
+        }
+
+        .dow-count {
+            font-weight: bold;
+            font-size: 12px;
+        }
+
+        .quote {
+            text-align: center;
+            color: var(--text-dim);
+            font-style: italic;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        /* Bottom Nav */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            display: flex;
+            background: var(--card);
+            border-top: 1px solid var(--border);
+        }
+
+        .nav-btn {
+            flex: 1;
+            padding: 16px;
+            border: none;
+            background: transparent;
+            color: var(--text-dim);
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .nav-btn.active {
+            background: var(--affirm);
+            color: white;
+            font-weight: bold;
+        }
+
+        .nav-btn:not(.active):hover {
+            color: var(--text);
+        }
+
+        /* PWA install prompt */
+        .install-prompt {
+            display: none;
+            position: fixed;
+            bottom: 70px;
+            left: 16px;
+            right: 16px;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            padding: 16px;
+            text-align: center;
+        }
+
+        .install-prompt.visible {
+            display: block;
+        }
+
+        .install-prompt p {
+            margin-bottom: 12px;
+            font-size: 14px;
+        }
+
+        .install-prompt button {
+            padding: 8px 16px;
+            border-radius: 6px;
+            border: none;
+            margin: 0 4px;
+            cursor: pointer;
+        }
+
+        .install-btn {
+            background: var(--affirm);
+            color: white;
+        }
+
+        .dismiss-btn {
+            background: var(--border);
+            color: var(--text);
+        }
+    </style>
+</head>
+<body>
+    <!-- Today Screen -->
+    <div id="today-screen" class="screen active">
+        <div class="question">Would you live this day again,<br>eternally?</div>
+        <div class="date-display" id="today-date"></div>
+
+        <div class="rating-buttons">
+            <button class="rating-btn regret" data-rating="regret" onclick="selectRating('regret')">
+                Regret<br><small>Never again</small>
+            </button>
+            <button class="rating-btn neutral" data-rating="neutral" onclick="selectRating('neutral')">
+                Neutral<br><small>Indifferent</small>
+            </button>
+            <button class="rating-btn affirm" data-rating="affirm" onclick="selectRating('affirm')">
+                Affirm<br><small>Eternally yes</small>
+            </button>
+        </div>
+
+        <div class="hint">Press 1, 2, or 3</div>
+
+        <div class="note-section">
+            <div class="note-label">Reflection (optional)</div>
+            <textarea class="note-input" id="note-input" placeholder="What made this day worth living—or not?"></textarea>
+        </div>
+
+        <button class="save-btn" id="save-btn" onclick="saveEntry()">Save</button>
+        <div class="status" id="status"></div>
+    </div>
+
+    <!-- Calendar Screen -->
+    <div id="calendar-screen" class="screen">
+        <div class="calendar-header">
+            <button class="month-nav" onclick="prevMonth()">&lt;</button>
+            <div class="month-label" id="month-label"></div>
+            <button class="month-nav" onclick="nextMonth()">&gt;</button>
+        </div>
+
+        <div class="calendar-grid" id="calendar-grid"></div>
+
+        <div class="day-detail" id="day-detail">
+            <div class="detail-date" id="detail-date"></div>
+            <div class="detail-rating" id="detail-rating"></div>
+            <div class="detail-note" id="detail-note"></div>
+        </div>
+    </div>
+
+    <!-- Insights Screen -->
+    <div id="insights-screen" class="screen">
+        <div class="insights-title">Insights</div>
+
+        <div class="stats-card">
+            <div class="total-label" id="total-label"></div>
+
+            <div class="stat-bar">
+                <div class="stat-label" style="color: var(--affirm)">Affirm</div>
+                <div class="stat-bar-bg">
+                    <div class="stat-bar-fill" id="affirm-bar" style="background: var(--affirm)"></div>
+                </div>
+                <div class="stat-count" id="affirm-count"></div>
+            </div>
+
+            <div class="stat-bar">
+                <div class="stat-label" style="color: var(--neutral)">Neutral</div>
+                <div class="stat-bar-bg">
+                    <div class="stat-bar-fill" id="neutral-bar" style="background: var(--neutral)"></div>
+                </div>
+                <div class="stat-count" id="neutral-count"></div>
+            </div>
+
+            <div class="stat-bar">
+                <div class="stat-label" style="color: var(--regret)">Regret</div>
+                <div class="stat-bar-bg">
+                    <div class="stat-bar-fill" id="regret-bar" style="background: var(--regret)"></div>
+                </div>
+                <div class="stat-count" id="regret-count"></div>
+            </div>
+        </div>
+
+        <div class="stats-card">
+            <div class="dow-title">Day of Week Patterns</div>
+            <div class="dow-grid" id="dow-grid"></div>
+        </div>
+
+        <div class="quote" id="quote"></div>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <nav class="bottom-nav">
+        <button class="nav-btn active" onclick="showScreen('today')">Today</button>
+        <button class="nav-btn" onclick="showScreen('calendar')">Calendar</button>
+        <button class="nav-btn" onclick="showScreen('insights')">Insights</button>
+    </nav>
+
+    <script>
+        // State
+        let currentRating = null;
+        let currentYear = new Date().getFullYear();
+        let currentMonth = new Date().getMonth() + 1;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadToday();
+            setupKeyboardShortcuts();
+        });
+
+        // Keyboard shortcuts
+        function setupKeyboardShortcuts() {
+            document.addEventListener('keydown', (e) => {
+                if (document.activeElement.tagName === 'TEXTAREA') return;
+
+                if (e.key === '1') selectRating('regret');
+                if (e.key === '2') selectRating('neutral');
+                if (e.key === '3') selectRating('affirm');
+                if (e.key === 'Enter') saveEntry();
+            });
+        }
+
+        // Navigation
+        function showScreen(screen) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.querySelectorAll('.nav-btn').forEach(b => b.classList.remove('active'));
+
+            document.getElementById(`${screen}-screen`).classList.add('active');
+            document.querySelectorAll('.nav-btn')[
+                screen === 'today' ? 0 : screen === 'calendar' ? 1 : 2
+            ].classList.add('active');
+
+            if (screen === 'today') loadToday();
+            if (screen === 'calendar') loadCalendar();
+            if (screen === 'insights') loadInsights();
+        }
+
+        // Today Screen
+        async function loadToday() {
+            const today = new Date();
+            document.getElementById('today-date').textContent =
+                today.toLocaleDateString('en-US', {
+                    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+                });
+
+            const res = await fetch('/api/today');
+            const data = await res.json();
+
+            if (data.exists) {
+                selectRating(data.rating);
+                document.getElementById('note-input').value = data.note || '';
+                document.getElementById('status').textContent = 'Entry exists for today. Edit and save to update.';
+            } else {
+                currentRating = null;
+                document.querySelectorAll('.rating-btn').forEach(b => b.classList.remove('selected'));
+                document.getElementById('note-input').value = '';
+                document.getElementById('status').textContent = '';
+                document.getElementById('save-btn').classList.remove('enabled');
+            }
+        }
+
+        function selectRating(rating) {
+            currentRating = rating;
+            document.querySelectorAll('.rating-btn').forEach(b => {
+                b.classList.toggle('selected', b.dataset.rating === rating);
+            });
+            document.getElementById('save-btn').classList.add('enabled');
+        }
+
+        async function saveEntry() {
+            if (!currentRating) return;
+
+            const note = document.getElementById('note-input').value;
+
+            await fetch('/api/entry', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ rating: currentRating, note })
+            });
+
+            document.getElementById('status').textContent = 'Saved.';
+        }
+
+        // Calendar Screen
+        async function loadCalendar() {
+            const monthNames = ['January', 'February', 'March', 'April', 'May', 'June',
+                'July', 'August', 'September', 'October', 'November', 'December'];
+
+            document.getElementById('month-label').textContent =
+                `${monthNames[currentMonth - 1]} ${currentYear}`;
+
+            const res = await fetch(`/api/calendar/${currentYear}/${currentMonth}`);
+            const entries = await res.json();
+
+            const grid = document.getElementById('calendar-grid');
+            grid.innerHTML = '';
+
+            // Day headers
+            ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].forEach(day => {
+                const header = document.createElement('div');
+                header.className = 'dow-header';
+                header.textContent = day;
+                grid.appendChild(header);
+            });
+
+            // First day of month
+            const firstDay = new Date(currentYear, currentMonth - 1, 1).getDay();
+            const daysInMonth = new Date(currentYear, currentMonth, 0).getDate();
+
+            // Empty cells before first day
+            for (let i = 0; i < firstDay; i++) {
+                const empty = document.createElement('div');
+                empty.className = 'calendar-day empty';
+                grid.appendChild(empty);
+            }
+
+            // Days
+            for (let day = 1; day <= daysInMonth; day++) {
+                const dateStr = `${currentYear}-${String(currentMonth).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                const entry = entries[dateStr];
+
+                const cell = document.createElement('div');
+                cell.className = `calendar-day ${entry ? entry.rating : ''}`;
+                cell.textContent = day;
+                cell.onclick = () => showDayDetail(dateStr);
+                grid.appendChild(cell);
+            }
+
+            document.getElementById('day-detail').classList.remove('visible');
+        }
+
+        function prevMonth() {
+            if (currentMonth === 1) {
+                currentMonth = 12;
+                currentYear--;
+            } else {
+                currentMonth--;
+            }
+            loadCalendar();
+        }
+
+        function nextMonth() {
+            if (currentMonth === 12) {
+                currentMonth = 1;
+                currentYear++;
+            } else {
+                currentMonth++;
+            }
+            loadCalendar();
+        }
+
+        async function showDayDetail(dateStr) {
+            const res = await fetch(`/api/entry/${dateStr}`);
+            const data = await res.json();
+
+            if (!data.exists) {
+                document.getElementById('day-detail').classList.remove('visible');
+                return;
+            }
+
+            const date = new Date(dateStr + 'T12:00:00');
+            document.getElementById('detail-date').textContent =
+                date.toLocaleDateString('en-US', {
+                    weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
+                });
+
+            const colors = { regret: '#e94560', neutral: '#555555', affirm: '#4ecca3' };
+            const labels = { regret: 'Regret', neutral: 'Neutral', affirm: 'Affirm' };
+
+            document.getElementById('detail-rating').innerHTML =
+                `<span style="color: ${colors[data.rating]}">${labels[data.rating]}</span>`;
+            document.getElementById('detail-note').textContent = data.note || 'No note recorded.';
+
+            document.getElementById('day-detail').classList.add('visible');
+        }
+
+        // Insights Screen
+        async function loadInsights() {
+            const res = await fetch('/api/stats');
+            const stats = await res.json();
+
+            document.getElementById('total-label').innerHTML = `<b>${stats.total}</b> days logged`;
+
+            const total = stats.total || 1;
+            document.getElementById('affirm-bar').style.width = `${(stats.affirm / total) * 100}%`;
+            document.getElementById('neutral-bar').style.width = `${(stats.neutral / total) * 100}%`;
+            document.getElementById('regret-bar').style.width = `${(stats.regret / total) * 100}%`;
+
+            document.getElementById('affirm-count').textContent = stats.affirm;
+            document.getElementById('neutral-count').textContent = stats.neutral;
+            document.getElementById('regret-count').textContent = stats.regret;
+
+            // Day of week
+            const dowGrid = document.getElementById('dow-grid');
+            dowGrid.innerHTML = '';
+
+            const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+            const colors = { regret: '#e94560', neutral: '#555555', affirm: '#4ecca3', none: '#16213e' };
+
+            days.forEach(day => {
+                const data = stats.day_of_week[day];
+                const dayTotal = data.regret + data.neutral + data.affirm;
+
+                let color = colors.none;
+                if (dayTotal > 0) {
+                    if (data.affirm >= data.regret && data.affirm >= data.neutral) color = colors.affirm;
+                    else if (data.regret >= data.neutral) color = colors.regret;
+                    else color = colors.neutral;
+                }
+
+                const cell = document.createElement('div');
+                cell.className = 'dow-cell';
+                cell.style.background = color;
+                cell.innerHTML = `<span>${day.slice(0, 2)}</span><span class="dow-count">${dayTotal}</span>`;
+                dowGrid.appendChild(cell);
+            });
+
+            document.getElementById('quote').textContent = `"${stats.quote}"\n— Nietzsche`;
+        }
+    </script>
+</body>
+</html>
